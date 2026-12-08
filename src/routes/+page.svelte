@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import * as d3 from 'd3';
+	import { asset } from '$app/paths';
 
 	// ---------------------------------------------------------------------------
 	// State: data from the CSV, and the ONE piece of story state — the active step.
@@ -12,18 +13,19 @@
 	// Chart geometry
 	const width = 760;
 	const height = 480;
-	const margin = { top: 24, right: 120, bottom: 44, left: 76 };
+	const margin = { top: 24, right: 160, bottom: 44, left: 76 };
 
 	// The measures the story can plot
 	const series = {
 		fatalities: { label: 'Total deaths', color: '#5b6b7f', value: (d) => d.fatalities },
 		population: { label: 'Population', color: '#2f8f5b', value: (d) => d.population },
 		per100k: {
-			label: 'Per 100k people',
+			label: 'Deaths / 100k people',
 			color: '#2a6fdb',
 			value: (d) => (d.fatalities / d.population) * 100000
 		},
-		rateVmt: { label: 'Per 100M miles', color: '#d9822b', value: (d) => d.rate_per_100m_vmt }
+		rateVmt: { label: 'Deaths / 100M miles', color: '#d9822b', value: (d) => d.rate_per_100m_vmt },
+		vmt: { label: 'Miles driven', color: '#7a5bb5', value: (d) => d.vmt_billions }
 	};
 
 	const fmtCount = d3.format(',');
@@ -42,8 +44,8 @@
 			series: ['fatalities'],
 			mode: 'raw',
 			format: fmtCount,
-			html: `<p>In 2024, <strong>39,254 people</strong> died on U.S. roads (a preliminary figure).</p>
-			       <p>Across the 50 years shown here, the yearly <strong>count</strong> of deaths ranged from
+			html: `<p>In 2024, <span class="hl">39,254 people</span> died on U.S. roads (a preliminary figure).</p>
+			       <p>Across the 50 years shown here, the yearly <span class="hl">count</span> of deaths ranged from
 			       32,479 (2011) to 51,093 (1979). It never fell below 32,000 in any year.</p>
 			       <p>That is a serious, persistent toll.</p>`
 		},
@@ -55,7 +57,7 @@
 			mode: 'raw',
 			format: fmtPop,
 			html: `<p>Over the same years, the country grew. The U.S. population went from about
-			       <strong>216 million</strong> in 1975 to about <strong>340 million</strong> in 2024,
+			       <span class="hl">216 million</span> in 1975 to about <span class="hl">340 million</span> in 2024,
 			       roughly 57% more people.</p>
 			       <p class="fine">The population series stitches together several Census releases, so it has
 			       small seams (e.g. 1999→2000). It is fine for a per-person comparison.</p>`
@@ -67,8 +69,8 @@
 			series: ['per100k'],
 			mode: 'raw',
 			format: d3.format('~f'),
-			html: `<p>Now divide deaths by population. In 1975 about <strong>20.6</strong> people died
-			       per 100,000 residents; in 2024 it was about <strong>11.5</strong>, roughly 44% lower.</p>
+			html: `<p>Now divide deaths by population. In 1975 about <span class="hl">20.6</span> people died
+			       per 100,000 residents; in 2024 it was about <span class="hl">11.5</span>, roughly 44% lower.</p>
 			       <p>The drop isn't a straight line, though: the per-person rate hit its low of 10.3 in 2014,
 			       then rose to 13.0 in 2021 before easing again.</p>`
 		},
@@ -80,8 +82,8 @@
 			mode: 'index',
 			format: fmtIndex,
 			html: `<p>To compare it with a different rate, let's re-express the same line relative to
-			       its starting point: <strong>1975 = 100</strong>.</p>
-			       <p>Same data, new axis. By 2024 the per-person rate sits at <strong>56</strong>.</p>`
+			       its starting point: <span class="hl">1975 = 100</span>.</p>
+			       <p>Same data, new axis. By 2024 the per-person rate sits at <span class="hl">56</span>.</p>`
 		},
 		{
 			// 4 — add a line: deaths per 100M VMT
@@ -90,9 +92,9 @@
 			series: ['per100k', 'rateVmt'],
 			mode: 'index',
 			format: fmtIndex,
-			html: `<p>The official federal fatality rate, <strong>deaths per 100 million vehicle miles
-			       traveled (VMT)</strong>, follows a similar shape: from 3.35 in 1975 to 1.19 in 2024,
-			       or <strong>36</strong> on this scale.</p>
+			html: `<p>The official federal fatality rate, <span class="hl">deaths per 100 million vehicle miles
+			       traveled (VMT)</span>, follows a similar shape: from 3.35 in 1975 to 1.19 in 2024,
+			       or <span class="hl">36</span> on this scale.</p>
 			       <p>It falls further than the per-person rate because Americans drove more: total miles
 			       grew about 2.5× (1.33 → 3.29 trillion), while population grew about 1.6×.</p>`
 		},
@@ -104,23 +106,36 @@
 			mode: 'index',
 			format: fmtIndex,
 			highlight: 2020,
-			html: `<p><strong>2020 breaks the pattern.</strong> Miles driven fell about 11%
-			       (3.26 → 2.90 trillion), yet deaths <em>rose</em> about 7% (36,355 → 39,007).</p>
-			       <p>The per-mile rate jumped from 1.11 to 1.34. This data shows that it happened;
-			       it doesn't say why.</p>`
+			html: `<p><span class="hl">2020 breaks the pattern.</span> Deaths per 100 million miles (orange)
+			       jumped from 1.11 to 1.34, the largest one-year rise in this 50-year series.</p>
+			       <p>Deaths per 100,000 people rose too, from 11.1 to 11.8.</p>`
 		},
 		{
-			// 6 — add a line: the raw count on the same index
+			// 6 — swap measure: miles driven, 2020 still highlighted
+			title: 'Vehicle miles traveled per year (billions of miles)',
+			axis: 'Vehicle miles (billions)',
+			series: ['vmt'],
+			mode: 'raw',
+			format: fmtCount,
+			highlight: 2020,
+			html: `<p>Here is the denominator of that per-mile rate: how much Americans drove.
+			       In 2020, miles driven <span class="hl">fell about 11%</span> (3,262 → 2,904 billion).</p>
+			       <p>Yet deaths <em>rose</em> about 7% (36,355 → 39,007). Fewer miles and more deaths
+			       means more deaths per mile. This data shows that it happened; it doesn't say why.</p>`
+		},
+		{
+			// 7 — swap back to the index view, now with the raw count alongside both rates
 			title: 'Two rates and the count, as % of their 1975 levels',
 			axis: 'Index (1975 = 100)',
 			series: ['per100k', 'rateVmt', 'fatalities'],
 			mode: 'index',
 			format: fmtIndex,
+			highlight: 2020,
 			html: `<p>So why are many planners wary of deaths per VMT? Because it uses <em>driving</em>
 			       as the yardstick. More miles make the denominator bigger, so the rate can fall even
 			       when the number of people killed barely moves.</p>
-			       <p>Here is the raw <strong>count</strong> on the same scale. In 2024 it sits at
-			       <strong>88</strong>, about 12% below 1975, while the per-mile rate sits at 36.
+			       <p>Here is the raw <span class="hl">count</span> on the same scale. In 2024 it sits at
+			       <span class="hl">88</span>, about 12% below 1975, while the per-mile rate sits at 36.
 			       Measured per mile, roads look far safer; measured in lives, the drop is much smaller.</p>
 			       <p>A per-mile rate also can't give credit for something that saves lives by reducing
 			       how much people need to drive.</p>`
@@ -179,7 +194,8 @@
 		let cancelled = false;
 
 		// d3.csv reads every value as a string — convert each column to a number
-		d3.csv('/us_road_deaths_by_year.csv', (d) => ({
+		// asset() adds the GitHub Pages base path in production
+		d3.csv(asset('/us_road_deaths_by_year.csv'), (d) => ({
 			year: +d.year,
 			fatalities: +d.fatalities,
 			vmt_billions: +d.vmt_billions,
@@ -208,12 +224,26 @@
 	});
 </script>
 
+<svelte:head>
+	<title>How We Count Traffic Fatalities</title>
+	<meta
+		name="description"
+		content="A scroll story about U.S. road deaths, 1975–2024, and why the way we measure them matters."
+	/>
+</svelte:head>
+
 <header class="intro">
 	<h1>Fifty years on America's roads</h1>
-	<p class="dek">How you count road deaths changes the story they tell. Scroll to begin.</p>
+	<p class="dek">How you count road deaths changes the story they tell.</p>
+	<a class="scroll-cue" href="#story" aria-label="Scroll down to start the story">
+		<span>Scroll</span>
+		<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+			<path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+		</svg>
+	</a>
 </header>
 
-<section class="scrolly">
+<section class="scrolly" id="story">
 	<div class="graphic">
 		<div class="chart">
 			<h2 class="chart-title">{scene.title}</h2>
@@ -309,6 +339,27 @@
 	</div>
 </section>
 
+<section class="outro">
+	<h2>Count lives, not just miles</h2>
+	<p>
+		How we measure road deaths decides whether we see progress or a problem. Deaths per mile driven
+		makes the roads look far safer every time we drive more. The measures that track what we actually
+		care about are the <span class="hl">number of people killed</span> and the
+		<span class="hl">deaths per person</span>, and both should sit next to any per-mile figure.
+	</p>
+	<p>
+		By those measures, the trend has turned the wrong way. After reaching its low in 2014, the
+		per-person death rate climbed to <span class="hl">13.0 per 100,000 in 2021</span>. Deaths have
+		eased since that peak, but the preliminary 2024 count of <span class="hl">39,254</span> is still
+		about <span class="hl">20% higher than in 2014</span>.
+	</p>
+	<p>
+		These deaths are not inevitable. Ask your city and state to set safety goals in lives saved,
+		not miles driven, and to back the street designs, speed limits and transportation choices that
+		get everyone home safely.
+	</p>
+</section>
+
 <footer class="notes">
 	<h3>About the data</h3>
 	<ul>
@@ -332,18 +383,102 @@
 		background: #fafaf8;
 	}
 
+	:global(:root) {
+		--accent: #c0392b;
+		--highlight: rgba(255, 213, 0, 0.45);
+	}
+
+	/* Title page fills the whole screen, so nothing from the chart peeks in below it */
 	.intro {
-		max-width: 720px;
-		margin: 0 auto;
-		padding: 30vh 16px 20vh;
+		position: relative;
+		box-sizing: border-box;
+		min-height: 100vh;
+		min-height: 100svh;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		align-items: center;
+		text-align: center;
+		padding: 0 16px 10vh;
 	}
 	.intro h1 {
-		font-size: clamp(2rem, 5vw, 3.2rem);
-		margin: 0 0 0.5rem;
+		white-space: nowrap;
+		font-size: clamp(1.2rem, 5.5vw, 3.4rem);
+		margin: 0 0 0.75rem;
 	}
 	.dek {
-		font-size: 1.2rem;
+		font-size: clamp(1rem, 2.5vw, 1.25rem);
 		color: #555;
+		margin: 0;
+	}
+	.scroll-cue {
+		position: absolute;
+		bottom: 28px;
+		left: 50%;
+		transform: translateX(-50%);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 6px;
+		color: #1d2330;
+		text-decoration: none;
+		font-size: 0.8rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+	.scroll-cue span {
+		background-image: linear-gradient(to bottom, transparent 25%, var(--highlight) 25%);
+		padding: 0 0.2em;
+	}
+	.scroll-cue svg {
+		box-sizing: content-box;
+		padding: 6px;
+		border-radius: 50%;
+		background: var(--highlight);
+		animation: bob 1.6s ease-in-out infinite;
+	}
+	@keyframes bob {
+		0%,
+		100% {
+			transform: translateY(0);
+		}
+		50% {
+			transform: translateY(6px);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.scroll-cue svg {
+			animation: none;
+		}
+	}
+
+	/* Key words: highlighter-pen effect covering the bottom 75% of the text */
+	:global(.hl) {
+		font-weight: inherit;
+		background-image: linear-gradient(
+			to bottom,
+			transparent 25%,
+			var(--highlight) 25%
+		);
+		padding: 0 0.15em;
+		margin: 0 -0.05em;
+		-webkit-box-decoration-break: clone;
+		box-decoration-break: clone;
+	}
+
+	.outro {
+		max-width: 720px;
+		margin: 0 auto;
+		padding: 10vh 16px 2rem;
+		font-size: 1.1rem;
+		line-height: 1.6;
+	}
+	.outro h2 {
+		font-size: clamp(1.5rem, 3.5vw, 2.2rem);
+		margin: 0 0 1rem;
+	}
+	.outro p {
+		margin: 0 0 1rem;
 	}
 
 	/* Desktop: text column on the left, sticky chart on the right */
@@ -433,13 +568,13 @@
 		font-weight: 600;
 	}
 	.hi-rule {
-		stroke: #c0392b;
+		stroke: var(--accent);
 		stroke-dasharray: 4 4;
 	}
 	.hi-label {
 		font-size: 13px;
 		font-weight: 700;
-		fill: #c0392b;
+		fill: var(--accent);
 	}
 	.loading {
 		color: #666;
