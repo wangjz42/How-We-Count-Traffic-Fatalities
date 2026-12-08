@@ -1,6 +1,6 @@
 # How We Count Traffic Fatalities
 
-### [Read the story →](wangjz42.github.io/how-we-count-traffic-fatalities)
+### [Read the story →](wangjz42.github.io/How-We-Count-Traffic-Fatalities)
 
 Every year, tens of thousands of people die on U.S. roads. Whether that toll looks like progress or a crisis depends on how you measure it.
 
